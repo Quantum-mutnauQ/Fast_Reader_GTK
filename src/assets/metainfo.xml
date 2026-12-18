@@ -136,6 +136,14 @@
 
 
 <releases>
+  <release version="8.3" date="2026-12-18">
+    <description>
+        <p>Version 8.3</p>
+        <ul>
+            <li>Fixed memory leaks</li>
+        </ul>
+    </description>
+  </release>
   <release version="8.2" date="2026-09-15">
     <description>
         <p>Version 8.2</p>
