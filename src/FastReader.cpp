@@ -16,7 +16,7 @@
 #include <iostream>
 
 
-#define FAST_READER_VERSION "8.2"
+#define FAST_READER_VERSION "8.3"
 
 
 std::chrono::steady_clock::time_point start_time;
@@ -100,9 +100,10 @@ void save_settings() {
     config_setting_t *fg_color_switch_setting = config_setting_add(root, "foreground_color_switsh", CONFIG_TYPE_BOOL);
     config_setting_set_bool(fg_color_switch_setting, fg_color_switch);
 
-    const char *font = pango_font_description_to_string(gtk_font_dialog_button_get_font_desc(global_labelTextButton));
+    char *font = pango_font_description_to_string(gtk_font_dialog_button_get_font_desc(global_labelTextButton));
     config_setting_t *font_setting = config_setting_add(root, "font", CONFIG_TYPE_STRING);
     config_setting_set_string(font_setting, font);
+    g_free(font);
 
     gboolean show_progress = gtk_switch_get_active(global_labelProgressSwitch);
     config_setting_t *show_progress_setting = config_setting_add(root, "show_progress", CONFIG_TYPE_BOOL);
@@ -266,7 +267,7 @@ void load_settings() {
 
     double time_based_next_word_time;
     if (config_lookup_float(&cfg, "time_based_next_word_time", &time_based_next_word_time)) {
-        if (words_per_time > 0) {
+        if (time_based_next_word_time > 0) {
             gtk_spin_button_set_value(global_TimeToNextWordSpinn, time_based_next_word_time);
         }
     }
@@ -649,6 +650,7 @@ void show_results_window() {
     }
     std::sort(scores.begin(), scores.end());
 
+    lowest_indices.clear();
     for (int i = 0; i < 3 && i < scores.size(); ++i) {
         lowest_indices.insert(scores[i].second);
     }
@@ -1269,6 +1271,7 @@ void add_action(const gchar* name, GCallback callback, gpointer user_data,GtkApp
     if (!action) {g_printerr(_("Fehler beim Erstellen der Aktion.\n"));return;}
     g_signal_connect(action, "activate", callback,user_data);
     g_action_map_add_action(G_ACTION_MAP(app), G_ACTION(action));
+    g_object_unref(action);
 }
 
 GtkWidget *create_menu_bar(GtkApplication *app, GtkWidget *window) {
@@ -1379,6 +1382,17 @@ GtkWidget *create_menu_bar(GtkApplication *app, GtkWidget *window) {
     g_object_unref(help_item);
     // Menüleiste erzeugen
     GtkWidget *menu_bar = gtk_popover_menu_bar_new_from_model(G_MENU_MODEL(menu_model));
+
+    g_object_unref(background_submenu);
+    g_object_unref(foreground_submenu);
+    g_object_unref(zeitwort_menu);
+    g_object_unref(langezeit_menu);
+    g_object_unref(extrazeit_menu);
+    g_object_unref(reset_menu);
+    g_object_unref(file_menu);
+    g_object_unref(ansicht_menu);
+    g_object_unref(help_menu);
+    g_object_unref(menu_model);
     return menu_bar;
 }
 // Funktion zum Erstellen von Seite 1
@@ -1842,6 +1856,7 @@ void on_activate(GtkApplication *app, gpointer user_data) {
     GSettingsSchema *schema = g_settings_schema_source_lookup(source, "io.github.quantum_mutnauq.fast_reader_gtk.State", TRUE);
     if (!schema) {
         g_printerr(_("Schema nicht gefunden!\n"));
+        g_settings_schema_source_unref(source);
         return;
     }
     g_settings_schema_source_unref(source);
@@ -1854,6 +1869,7 @@ void on_activate(GtkApplication *app, gpointer user_data) {
     GtkWidget *window = gtk_application_window_new(app);
     if (!window) {
         g_printerr(_("Fehler beim Erstellen des Fensters.\n"));
+        g_object_unref(settings);
         return;
     }
 
@@ -1986,5 +2002,7 @@ int main(int argc, char *argv[]) {
 
     g_object_unref(app);
     g_free(config_file_path);
+    g_strfreev(words);
+    g_free(last_text);
     return status;
 }
