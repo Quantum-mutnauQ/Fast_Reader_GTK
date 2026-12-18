@@ -292,5 +292,4 @@ msgstr "Error while creating the application.\n"
 
 Feel free to let me know if you need any further modifications!
 ## Plans for the future 
-- [ ] Optimize RAM usage and clean up code (Version 8)  
-- [ ] Add icon (Version ?)
+
